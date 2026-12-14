@@ -17,3 +17,4 @@ If you are developing a production application, we recommend using TypeScript wi
 # Expense-tracker
 Made by: Yuwan Gansi
 Made by: Nirvik Khadka
+Made by: Arnav Napit
