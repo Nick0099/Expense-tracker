@@ -61,8 +61,34 @@ export function StoreProvider({ username, children }) {
     addExpense: (e) => update("expenses", (list) => [...list, { ...e, id: Date.now() }]),
     removeExpense: (id) => update("expenses", (list) => list.filter((e) => e.id !== id)),
     addCategory: (name) => update("categories", (list) => (list.includes(name) ? list : [...list, name])),
-    addAccount: (name, balance) => update("accounts", (list) => [...list, { id: Date.now(), name, balance }]),
-    addMember: (name) => update("members", (list) => [...list, { id: Date.now(), name }]),
+    // If an account with this name already exists, the amount is added to it instead of making a duplicate
+    addAccount: (name, balance) => {
+      const existing = data.accounts.find((a) => a.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        update("accounts", (list) => list.map((a) => (a.id === existing.id ? { ...a, balance: a.balance + balance } : a)));
+        return { status: "merged", name: existing.name };
+      }
+      update("accounts", (list) => [...list, { id: Date.now(), name, balance }]);
+      return { status: "created", name };
+    },
+    // Returns an error message, or "" when the change was saved
+    updateAccount: (id, name, balance) => {
+      if (data.accounts.some((a) => a.id !== id && a.name.toLowerCase() === name.toLowerCase()))
+        return "Another account already has that name.";
+      update("accounts", (list) => list.map((a) => (a.id === id ? { ...a, name, balance } : a)));
+      return "";
+    },
+    addMember: (name) => {
+      if (data.members.some((m) => m.name.toLowerCase() === name.toLowerCase())) return "That family member already exists.";
+      update("members", (list) => [...list, { id: Date.now(), name }]);
+      return "";
+    },
+    updateMember: (id, name) => {
+      if (data.members.some((m) => m.id !== id && m.name.toLowerCase() === name.toLowerCase()))
+        return "Another family member already has that name.";
+      update("members", (list) => list.map((m) => (m.id === id ? { ...m, name } : m)));
+      return "";
+    },
     // Opening balance minus everything spent from that account
     balanceOf: (account) =>
       account.balance - data.expenses.filter((e) => e.accountId === account.id).reduce((s, e) => s + e.amount, 0),
